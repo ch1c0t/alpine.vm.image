@@ -63,22 +63,16 @@ jobs:
           sudo apt-get install -y qemu-utils fdisk e2fsprogs dosfstools
           sudo modprobe nbd max_part=16
 
-      - name: Set up Alpine APK and signing keys
-        id: alpine
-        uses: jirutka/setup-alpine@v1
-        with:
-          branch: v3.22
-
-      - name: Expose Alpine APK to the host builder
-        env:
-          ALPINE_ROOT: ${{ steps.alpine.outputs.root-path }}
+      - name: Set up Alpine APK keyring
         run: |
-          sudo install -d /etc/apk
-          sudo rm -rf /etc/apk/keys
-          sudo ln -s "$ALPINE_ROOT/etc/apk/keys" /etc/apk/keys
+          sudo docker pull alpine:3.22
+          sudo install -d /etc/apk/keys
+          sudo docker run --rm -v /etc/apk/keys:/host-keys alpine:3.22 \
+            sh -c 'cp -a /etc/apk/keys/. /host-keys/'
           sudo tee /usr/local/bin/apk >/dev/null <<EOF
           #!/bin/sh
-          exec chroot "$ALPINE_ROOT" /sbin/apk "\$@"
+          exec docker run --rm -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
+            -w "$GITHUB_WORKSPACE" alpine:3.22 apk "\$@"
           EOF
           sudo chmod 755 /usr/local/bin/apk
           sudo apk --version

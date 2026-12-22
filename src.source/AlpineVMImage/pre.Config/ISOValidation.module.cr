@@ -1,6 +1,7 @@
 def validate_iso!
-  return unless iso
-  iso.validate!
+  config = iso
+  return unless config
+  config.validate!
   invalid = alpine.packages.any? do |name|
     !name.matches?(/\A[A-Za-z0-9][A-Za-z0-9._+@=<>~-]*\z/)
   end

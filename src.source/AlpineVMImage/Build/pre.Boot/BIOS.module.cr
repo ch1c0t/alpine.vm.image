@@ -4,7 +4,7 @@ private def bios
   data = data.gsub(/^#?\s*root=.*/, "root=UUID=#{@uuid}")
   data = data.gsub(/^#?\s*default=.*/, "default=#{@config.alpine.kernel}")
   File.write(path, data)
-  System::Command.run!("chroot",
+  Host::Command.run!("chroot",
     [@root, "extlinux", "--install", "/boot"], @log)
-  System::Command.run!("chroot", [@root, "update-extlinux"], @log)
+  Host::Command.run!("chroot", [@root, "update-extlinux"], @log)
 end

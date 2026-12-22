@@ -1,7 +1,7 @@
 private def apk_add(packages)
   args = ["--no-progress", "add", "--root", @root]
   args += ["--arch", @config.alpine.arch]
-  System::Command.run!(@config.apk, args + packages, @log)
+  Host::Command.run!(@config.apk, args + packages, @log)
 end
 
 private def packages

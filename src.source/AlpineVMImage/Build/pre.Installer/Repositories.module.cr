@@ -2,7 +2,7 @@ private def repositories
   dir = File.join(@root, "etc/apk")
   keys = File.join(dir, "keys")
   FileUtils.mkdir_p(keys)
-  source = System::Paths.expand(@config.keys_dir)
+  source = Host::Paths.expand(@config.keys_dir)
   files = Dir.glob(File.join(source, "*"))
   if files.empty?
     raise Exception.new("No APK keys in #{source}")

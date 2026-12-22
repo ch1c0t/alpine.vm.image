@@ -10,7 +10,7 @@ private def find_free(log : IO) : String
   }
   index = find.call
   unless index
-    System::Command.run!("modprobe", ["nbd", "max_part=16"], log)
+    Host::Command.run!("modprobe", ["nbd", "max_part=16"], log)
     sleep 1.seconds
     index = find.call
   end

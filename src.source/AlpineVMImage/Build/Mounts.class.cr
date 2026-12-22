@@ -8,8 +8,8 @@ def initialize(layout : Layout, dir : String, log : IO)
   @root = File.join(dir, "root")
   @boot = nil
   FileUtils.mkdir_p(@root)
-  System::Command.run!("mount", [layout.root_device, @root], log)
+  Host::Command.run!("mount", [layout.root_device, @root], log)
   args = ["-s", "UUID", "-o", "value", layout.root_device]
-  @root_uuid = System::Command.capture!("blkid", args)
+  @root_uuid = Host::Command.capture!("blkid", args)
   mount_boot(layout, log)
 end

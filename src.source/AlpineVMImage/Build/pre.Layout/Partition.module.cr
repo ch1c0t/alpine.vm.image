@@ -3,7 +3,7 @@ private def partition(device, config, log)
   table = "label: gpt\n"
   table += "name=efi,type=U,size=128M,bootable\n"
   table += "name=system,type=L\n"
-  System::Command.run!("sfdisk", [device], log, table)
+  Host::Command.run!("sfdisk", [device], log, table)
   @boot_device = "#{device}p1"
   @root_device = "#{device}p2"
   sleep 1.seconds

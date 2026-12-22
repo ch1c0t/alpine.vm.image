@@ -5,7 +5,7 @@ private def virtual_mounts
     source = name == "proc" ? "none" : "/#{name}"
     args = name == "proc" ? ["-t", "proc", source, target] :
       ["--bind", source, target]
-    System::Command.run!("mount", args, @log)
+    Host::Command.run!("mount", args, @log)
     @virtual_mounted << target
   end
   FileUtils.cp("/etc/resolv.conf", File.join(@root, "etc/resolv.conf"))
@@ -13,6 +13,6 @@ end
 
 private def unmount_virtual
   @virtual_mounted.reverse_each do |path|
-    System::Command.run!("umount", [path], @log)
+    Host::Command.run!("umount", [path], @log)
   end
 end

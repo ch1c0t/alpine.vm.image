@@ -9,5 +9,5 @@ def initialize(config : Config, log : IO)
   File.delete(@path) if File.exists?(@path)
   args = ["create", "-f", config.image.format]
   args += [@path, config.image.size]
-  System::Command.run!("qemu-img", args, log)
+  Host::Command.run!("qemu-img", args, log)
 end

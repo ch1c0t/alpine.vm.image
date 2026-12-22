@@ -34,7 +34,7 @@ def validate!
   raise ArgumentError.new("invalid aports branch") unless
     aports_branch.matches?(/\A[A-Za-z0-9._-]+\z/)
   raise ArgumentError.new("invalid aports repository") unless
-    aports_repository.matches?(/\Ahttps:\/\/[A-Za-z0-9._:/-]+\z/)
+    aports_repository.matches?(/\Ahttps:\/\/[A-Za-z0-9._:\/-]+\z/)
   raise ArgumentError.new("invalid container image") unless
     container_image.matches?(/\A[A-Za-z0-9][A-Za-z0-9._/:@-]*\z/)
 end

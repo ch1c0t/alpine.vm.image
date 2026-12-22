@@ -1,12 +1,10 @@
 require "./spec_helper"
-
 describe AlpineVMImage::Build::Boot do
   it "configures the BIOS serial console" do
     root = "/tmp/alpine-vm-image-bios-#{Process.pid}"
     initfs = File.join(root, "etc/mkinitfs")
     bin = File.join(root, "bin")
-    FileUtils.mkdir_p(initfs)
-    FileUtils.mkdir_p(bin)
+    FileUtils.mkdir_p(initfs); FileUtils.mkdir_p(bin)
     File.write(File.join(initfs, "mkinitfs.conf"), "features=\"\"\n")
     config_path = File.join(root, "etc/update-extlinux.conf")
     text = "root=\ndefault=\n"
@@ -16,10 +14,10 @@ describe AlpineVMImage::Build::Boot do
     chroot = File.join(bin, "chroot")
     File.write(chroot, "#!/bin/sh\nexit 0\n")
     File.chmod(chroot, 0o755)
-    old_path = ENV["PATH"]
-    ENV["PATH"] = "#{bin}:#{old_path}"
+    old_path = ENV["PATH"]; ENV["PATH"] = "#{bin}:#{old_path}"
     begin
-      config = AlpineVMImage::Config.from_yaml("image:\n  boot_mode: BIOS\n")
+      yaml = "image:\n  boot_mode: BIOS\n"
+      config = AlpineVMImage::Config.from_yaml(yaml)
       AlpineVMImage::Build::Boot.new(
         config, root, "uuid", "/dev/nbd0", IO::Memory.new
       ).run

@@ -8,7 +8,8 @@ describe AlpineVMImage::Build::Boot do
     FileUtils.mkdir_p(initfs)
     FileUtils.mkdir_p(boot)
     File.write(File.join(initfs, "mkinitfs.conf"), "features=\"\"\n")
-    config = AlpineVMImage::Config.from_yaml("image:\n  boot_mode: UEFI\n")
+    yaml = "image:\n  boot_mode: UEFI\n"
+    config = AlpineVMImage::Config.from_yaml(yaml)
     AlpineVMImage::Build::Boot.new(
       config, root, "uuid", "/dev/nbd0", IO::Memory.new
     ).run

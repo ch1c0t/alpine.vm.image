@@ -1,0 +1,55 @@
+name: Build images
+
+on:
+  workflow_call:
+
+jobs:
+  build-image:
+    name: Build ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: BIOS without GPT
+            config: ci/bios.yml
+            image: alpine-bios.qcow2
+            format: qcow2
+            layout: none
+          - name: BIOS with GPT
+            config: ci/bios-gpt.yml
+            image: alpine-bios-gpt.raw
+            format: raw
+            layout: bios
+          - name: UEFI
+            config: ci/uefi.yml
+            image: alpine-uefi.qcow2
+            format: qcow2
+            layout: uefi
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download built executable
+        uses: actions/download-artifact@v4
+        with:
+          name: alpine-vm-image
+          path: bin
+      - run: chmod 0755 bin/alpine.vm.image
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: "1.22"
+
+      - name: Install host image tools
+        run: scripts/ci/install-host-tools.sh
+
+      - name: Set up Alpine 3.25 APK keyring
+        run: scripts/ci/setup-apk.sh
+
+      - name: Build image
+        run: sudo ./bin/alpine.vm.image "${{ matrix.config }}"
+
+      - name: Verify image format and layout
+        env:
+          IMAGE: ${{ matrix.image }}
+          FORMAT: ${{ matrix.format }}
+          LAYOUT: ${{ matrix.layout }}
+        run: scripts/ci/verify-image.sh "$IMAGE" "$FORMAT" "$LAYOUT"

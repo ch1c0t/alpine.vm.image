@@ -1,6 +1,6 @@
 require "./alpine.vm.image/*"
 
-VERSION = "0.0.0"
+VERSION = "0.1.0"
 
 case ARGV.size
 when 1
@@ -14,4 +14,6 @@ when 1
   end
 end
 
-puts "alpine.vm.image is made with Crystal."
+require "../alpine_vm_image"
+
+AlpineVMImage::CLI.run

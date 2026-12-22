@@ -91,3 +91,8 @@ sudo grep -Fxq 'consolefont="ter-124n"' \
   "$mountpoint/etc/conf.d/consolefont"
 sudo test -f "$mountpoint/etc/init.d/consolefont"
 sudo test -L "$mountpoint/etc/runlevels/boot/consolefont"
+
+sudo test -f "$mountpoint/etc/conf.d/qemu-guest-agent"
+sudo grep -Fq '/sys/class/virtio-ports/*/name' \
+  "$mountpoint/etc/conf.d/qemu-guest-agent"
+sudo grep -Fxq "virtio_console" "$mountpoint/etc/modules"

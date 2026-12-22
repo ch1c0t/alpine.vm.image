@@ -99,6 +99,11 @@ the guest-agent channel and commands. Each matrix job boots its own
 image and sends `guest-ping` over the configured virtio-serial port.
 The test sends `guest-sync-delimited` first to synchronize the
 protocol stream. Failed tests upload their QEMU log.
+The image configuration also loads Alpine's `virtio_console` kernel
+module and resolves `GA_PATH` from the virtio-port name in sysfs.
+This uses the actual `/dev/vport*` node rather than relying on the
+udev-created `/dev/virtio-ports/` alias, which minimal Alpine systems
+do not create by default.
 
 The verifier first checks the declared format with `qemu-img info`,
 then attaches the image to `/dev/nbd15`. It checks the partition

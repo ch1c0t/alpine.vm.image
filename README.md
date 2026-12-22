@@ -70,6 +70,13 @@ normal font. This writes `consolefont="ter-124n"` to
 runlevel. OpenRC expects the font name without `.psf.gz`; the
 corresponding file is `/usr/share/consolefonts/ter-124n.psf.gz`.
 
+The image builder loads the `virtio_console` module and configures
+`GA_PATH` to discover the matching channel under
+`/sys/class/virtio-ports`. It uses the corresponding `/dev/vport*`
+device directly, avoiding dependence on the udev-created
+`/dev/virtio-ports/` alias that minimal Alpine installations do not
+provide by default.
+
 When running an image with QEMU, attach the guest-agent virtio-serial
 port to make the agent available to the host:
 

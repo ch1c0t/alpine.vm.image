@@ -56,13 +56,6 @@ jobs:
       - name: Build image
         run: sudo ./bin/alpine.vm.image "${{ matrix.config }}"
 
-      - name: Prepare image for QEMU
-        env:
-          IMAGE: ${{ matrix.image }}
-        run: |
-          sudo chown "$(id -u):$(id -g)" "$IMAGE"
-          chmod 0644 "$IMAGE"
-
       - name: Verify image and guest configuration
         env:
           IMAGE: ${{ matrix.image }}

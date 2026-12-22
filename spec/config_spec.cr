@@ -18,6 +18,14 @@ describe AlpineVMImage::Config do
     config.alpine.packages.should eq(["qemu-guest-agent"])
   end
 
+  it "loads guest services and the console font" do
+    text = "alpine:\n  services:\n    default: [qemu-guest-agent]\n"
+    text += "  console_font: ter-124n\n"
+    config = AlpineVMImage::Config.from_yaml(text)
+    config.alpine.services["default"].should eq(["qemu-guest-agent"])
+    config.alpine.console_font.should eq("ter-124n")
+  end
+
   it "loads the BIOS GPT option" do
     text = "image:\n  partition: true\n"
     config = AlpineVMImage::Config.from_yaml(text)

@@ -50,7 +50,7 @@ jobs:
       - name: Build image
         run: sudo ./bin/alpine.vm.image "${{ matrix.config }}"
 
-      - name: Verify image format and layout
+      - name: Verify image and guest configuration
         env:
           IMAGE: ${{ matrix.image }}
           FORMAT: ${{ matrix.format }}

@@ -12,6 +12,8 @@ alpine:
   mirror: https://dl-cdn.alpinelinux.org/alpine
   kernel: virt
   packages: []
+  services: {}
+  console_font: null
   initfs_features:
     - kms
     - scsi

@@ -358,6 +358,7 @@ module AlpineVMImage
           add("shutdown", %w(killprocs savecache mount-ro))
           seed = File.join(@root, "etc/init.d/seedrng")
           add("boot", %w(seedrng)) if File.exists?(seed)
+          enable_configured_services
         end
         
         private def add(level, names)
@@ -370,9 +371,45 @@ module AlpineVMImage
         end
       end
     
+      module ConfiguredServices
+        private def enable_configured_services
+          @config.alpine.services.each do |level, names|
+            enable(level, names)
+          end
+          enable("boot", ["consolefont"]) if @config.alpine.console_font
+        end
+
+        private def enable(level, names)
+          names.each do |name|
+            init = File.join(@root, "etc/init.d", name)
+            raise Exception.new("OpenRC service is missing: #{name}") unless
+              File.file?(init)
+            link = File.join(@root, "etc/runlevels", level, name)
+            FileUtils.mkdir_p(File.dirname(link))
+            File.symlink("/etc/init.d/#{name}", link) unless
+              File.symlink?(link) || File.exists?(link)
+          end
+        end
+      end
+
+      module ConsoleFont
+        private def console_font
+          return unless font = @config.alpine.console_font
+          source = File.join(@root,
+            "usr/share/consolefonts/#{font}.psf.gz")
+          raise Exception.new("Console font is missing: #{source}") unless
+            File.file?(source)
+          config = File.join(@root, "etc/conf.d/consolefont")
+          FileUtils.mkdir_p(File.dirname(config))
+          File.write(config, "consolefont=\"#{font}\"\n")
+        end
+      end
+
       include Fstab
       include Network
       include Services
+      include ConfiguredServices
+      include ConsoleFont
       
       def initialize(config : Config, root : String, uuid : String)
         @config = config
@@ -383,6 +420,7 @@ module AlpineVMImage
       def write
         fstab
         network
+        console_font
         services
       end
     end
@@ -431,6 +469,16 @@ module AlpineVMImage
         raise ArgumentError.new("APK command is empty") if apk.strip.empty?
         raise ArgumentError.new("invalid package name") if
           alpine.packages.any? { |name| name.strip.empty? }
+        invalid_services = alpine.services.any? do |level, names|
+          !level.matches?(/\A[a-zA-Z0-9_-]+\z/) ||
+            names.any? { |name| !name.matches?(/\A[a-zA-Z0-9_-]+\z/) }
+        end
+        raise ArgumentError.new("invalid OpenRC services") if
+          invalid_services
+        if font = alpine.console_font
+          raise ArgumentError.new("invalid console font") unless
+            font.matches?(/\A[a-zA-Z0-9_-]+\z/)
+        end
         self
       end
     end
@@ -460,6 +508,9 @@ module AlpineVMImage
       property mirror : String = "https://dl-cdn.alpinelinux.org/alpine"
       property kernel : String = "virt"
       property packages : Array(String) = [] of String
+      property services : Hash(String, Array(String)) =
+        {} of String => Array(String)
+      property console_font : String? = nil
       property initfs_features : Array(String) = ["kms", "scsi", "virtio"]
       property repositories_file : String? = nil
       
@@ -469,6 +520,8 @@ module AlpineVMImage
         @mirror = "https://dl-cdn.alpinelinux.org/alpine"
         @kernel = "virt"
         @packages = [] of String
+        @services = {} of String => Array(String)
+        @console_font = nil
         @initfs_features = ["kms", "scsi", "virtio"]
         @repositories_file = nil
       end

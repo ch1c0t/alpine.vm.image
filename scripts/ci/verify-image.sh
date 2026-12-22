@@ -19,7 +19,15 @@ fi
 qemu-img info "$image" | grep -Fq "file format: $format"
 
 connected=1
+mounted=0
+mountpoint=
 cleanup() {
+  if [ "$mounted" -eq 1 ]; then
+    sudo umount "$mountpoint" >/dev/null 2>&1 || true
+  fi
+  if [ -n "$mountpoint" ]; then
+    rmdir "$mountpoint" >/dev/null 2>&1 || true
+  fi
   if [ "$connected" -eq 1 ]; then
     sudo qemu-nbd --disconnect "$device" >/dev/null 2>&1 || true
   fi
@@ -46,20 +54,40 @@ verify_gpt() {
 case "$layout" in
   none)
     verify_fs "$device" ext4
+    root_device=$device
     ;;
   bios)
     verify_gpt
     table=$(sudo sfdisk --dump "$device")
     printf '%s\n' "$table" | grep -Fq 'LegacyBIOSBootable'
-    verify_fs "${device}p1" ext4
+    root_device="$device"p1
+    verify_fs "$root_device" ext4
     ;;
   uefi)
     verify_gpt
-    verify_fs "${device}p1" vfat
-    verify_fs "${device}p2" ext4
+    verify_fs "$device"p1 vfat
+    root_device="$device"p2
+    verify_fs "$root_device" ext4
     ;;
   *)
     echo "Unknown image layout: $layout" >&2
     exit 2
     ;;
 esac
+
+mountpoint=$(mktemp -d)
+sudo mount -o ro "$root_device" "$mountpoint"
+mounted=1
+
+database="$mountpoint/lib/apk/db/installed"
+for package in qemu-guest-agent qemu-guest-agent-openrc font-terminus; do
+  sudo grep -Fxq "P:$package" "$database"
+done
+
+sudo test -f "$mountpoint/etc/init.d/qemu-guest-agent"
+sudo test -L "$mountpoint/etc/runlevels/default/qemu-guest-agent"
+sudo test -f "$mountpoint/usr/share/consolefonts/ter-124n.psf.gz"
+sudo grep -Fxq 'consolefont="ter-124n"' \
+  "$mountpoint/etc/conf.d/consolefont"
+sudo test -f "$mountpoint/etc/init.d/consolefont"
+sudo test -L "$mountpoint/etc/runlevels/boot/consolefont"

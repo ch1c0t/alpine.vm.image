@@ -1,0 +1,20 @@
+image:
+  path: alpine.qcow2
+  format: qcow2
+  size: 2G
+  rootfs: ext4
+  boot_mode: BIOS
+  overwrite: false
+alpine:
+  arch: x86_64
+  branch: latest-stable
+  mirror: https://dl-cdn.alpinelinux.org/alpine
+  kernel: virt
+  packages: []
+  initfs_features:
+    - kms
+    - scsi
+    - virtio
+apk: apk
+keys_dir: /etc/apk/keys
+state_dir: ~/.local/state/alpine.vm.image/runs

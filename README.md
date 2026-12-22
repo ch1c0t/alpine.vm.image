@@ -20,6 +20,8 @@ bundle exec rspec
 The program accepts one YAML file. It has no build-option flags.
 
 ```sh
+cp config.example.yml image.yml
+# Edit image.yml, then run:
 alpine.vm.image image.yml
 ```
 

@@ -12,7 +12,7 @@ private def serial_console(data)
     when /^#?\s*serial_baud=/
       "serial_baud=115200\n"
     else
-      line
+      "#{line}\n"
     end
   end.join
 end
@@ -27,7 +27,7 @@ private def bios
     when /^#?\s*default=/
       "default=#{@config.alpine.kernel}\n"
     else
-      line
+      "#{line}\n"
     end
   end.join
   File.write(path, serial_console(data))

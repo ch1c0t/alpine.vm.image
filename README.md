@@ -79,12 +79,17 @@ port to make the agent available to the host:
 -device virtserialport,chardev=qga0,name=org.qemu.guest_agent.0
 ```
 
-With `socat` installed on the host, test the agent with:
+With `socat` installed on the host, synchronize the protocol and
+send `guest-ping`:
 
 ```sh
-printf '{"execute":"guest-ping"}\n' | \
+printf '%b' '\377{"execute":"guest-sync-delimited","arguments":{"id":1}}\n{"execute":"guest-ping"}\n' | \
   socat - UNIX-CONNECT:/tmp/qga.sock
 ```
+
+CI boots all three images and checks the same `guest-ping` command.
+Its QEMU settings and image variants are in
+`ci/qemu-guest-agent.yml`.
 
 ## CI
 

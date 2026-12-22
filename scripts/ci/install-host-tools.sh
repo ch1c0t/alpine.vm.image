@@ -4,6 +4,8 @@ set -eu
 sudo apt-get update
 sudo apt-get install -y \
   qemu-utils \
+  qemu-system-x86 \
+  ovmf \
   fdisk \
   e2fsprogs \
   dosfstools

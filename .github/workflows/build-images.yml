@@ -17,18 +17,21 @@ jobs:
             format: qcow2
             layout: none
             artifact: bios
+            guest_agent_test: bios
           - name: BIOS with GPT
             config: ci/bios-gpt.yml
             image: alpine-bios-gpt.qcow2
             format: qcow2
             layout: bios
             artifact: bios-gpt
+            guest_agent_test: bios-gpt
           - name: UEFI
             config: ci/uefi.yml
             image: alpine-uefi.qcow2
             format: qcow2
             layout: uefi
             artifact: uefi
+            guest_agent_test: uefi
     steps:
       - uses: actions/checkout@v4
       - name: Download built executable
@@ -40,6 +43,9 @@ jobs:
       - uses: crystal-lang/install-crystal@v1
         with:
           crystal: "1.22"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
 
       - name: Install host image tools
         run: scripts/ci/install-host-tools.sh
@@ -56,6 +62,20 @@ jobs:
           FORMAT: ${{ matrix.format }}
           LAYOUT: ${{ matrix.layout }}
         run: scripts/ci/verify-image.sh "$IMAGE" "$FORMAT" "$LAYOUT"
+
+      - name: Boot image and test guest agent
+        run: >-
+          ruby scripts/ci/test-guest-agent.rb
+          ci/qemu-guest-agent.yml "${{ matrix.guest_agent_test }}"
+
+      - name: Upload QEMU boot log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-guest-agent-log-${{ matrix.artifact }}
+          path: ci-artifacts/qemu-guest-agent/${{ matrix.guest_agent_test }}.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Record image metadata
         env:

@@ -48,9 +48,9 @@ Implementation:
 [`.github/workflows/check-scripts.yml`](../.github/workflows/check-scripts.yml).
 
 This job runs `scripts/ci/check-scripts.sh`. It checks shell syntax
-with `sh -n` for each `scripts/ci/*.sh` file, and checks JavaScript
-syntax with `node --check` for the PR-comment script and its helper
-modules.
+with `sh -n` for each `scripts/ci/*.sh` file, Ruby syntax with
+`ruby -c` for the QEMU guest-agent test, and JavaScript syntax with
+`node --check` for the PR-comment script and its helper modules.
 
 This is a syntax check, not a shell or JavaScript test suite.
 
@@ -72,7 +72,8 @@ Every matrix entry:
    an Alpine 3.25 Docker container.
 5. Runs the image builder with the scenario's YAML file.
 6. Verifies the image format and partition/filesystem layout.
-7. Records image metadata and uploads the image and metadata artifacts.
+7. Boots the image under QEMU and tests the guest agent.
+8. Records image metadata and uploads the image and metadata artifacts.
 
 All three scenarios install `qemu-guest-agent`,
 `qemu-guest-agent-openrc`, and `font-terminus`. The agent is enabled
@@ -91,6 +92,14 @@ The verifier also mounts the image root filesystem read-only and
 checks the APK package database, service links, Terminus font file,
 and console-font configuration.
 
+The runtime boot test is configured separately in
+`ci/qemu-guest-agent.yml`. That file defines each image variant,
+QEMU memory and CPU settings, UEFI firmware paths, timeouts, and
+the guest-agent channel and commands. Each matrix job boots its own
+image and sends `guest-ping` over the configured virtio-serial port.
+The test sends `guest-sync-delimited` first to synchronize the
+protocol stream. Failed tests upload their QEMU log.
+
 The verifier first checks the declared format with `qemu-img info`,
 then attaches the image to `/dev/nbd15`. It checks the partition
 table with `sfdisk` and filesystem types with `blkid`. For BIOS
@@ -102,10 +111,10 @@ layout, size in bytes, and SHA-256 checksum. Each image and its
 metadata are uploaded as separate artifacts and retained for seven
 days. Artifact names are listed below.
 
-**The CI does not boot the generated images.** These checks validate
-the image format and on-disk structure. The QEMU commands in the
-[README](../README.md#testing-images-with-qemu) are for manual boot
-testing.
+Each generated image must pass both structural verification and its
+QEMU boot/guest-agent test before it is uploaded. The QEMU commands
+in the [README](../README.md#testing-images-with-qemu) remain useful
+for interactive manual testing.
 
 ### `publish-images`
 
@@ -160,6 +169,10 @@ directly to the image artifacts.
 - **Image verification fails:** check the `qemu-img`, `qemu-nbd`,
   `sfdisk`, or `blkid` output. A successful build command alone
   does not mean the image passed its format and layout checks.
+- **QEMU guest-agent test fails:** inspect the failed matrix job and
+  download its `qemu-guest-agent-log-*` artifact. Check the boot
+  timeout, firmware paths, and socket settings in
+  `ci/qemu-guest-agent.yml`.
 - **`publish-images` is skipped:** this is expected for a push to
   `main` or a pull request from a fork. For a same-repository pull
   request, confirm that all prerequisite jobs succeeded.

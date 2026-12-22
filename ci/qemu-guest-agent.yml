@@ -1,0 +1,30 @@
+qemu:
+  binary: qemu-system-x86_64
+  machine: pc,accel=tcg
+  memory: 512M
+  cpus: 2
+  image_format: qcow2
+  boot_timeout_seconds: 120
+  response_timeout_seconds: 5
+  retry_interval_seconds: 1
+  shutdown_timeout_seconds: 5
+  uefi_firmware:
+    code: /usr/share/OVMF/OVMF_CODE_4M.fd
+    vars: /usr/share/OVMF/OVMF_VARS_4M.fd
+guest_agent:
+  port: org.qemu.guest_agent.0
+  sync_command: guest-sync-delimited
+  command: guest-ping
+images:
+  bios:
+    path: alpine-bios.qcow2
+    firmware: bios
+    disk_interface: virtio
+  bios-gpt:
+    path: alpine-bios-gpt.qcow2
+    firmware: bios
+    disk_interface: virtio
+  uefi:
+    path: alpine-uefi.qcow2
+    firmware: uefi
+    disk_interface: ide

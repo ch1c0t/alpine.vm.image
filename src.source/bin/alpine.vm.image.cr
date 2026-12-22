@@ -1,0 +1,1 @@
+puts "alpine.vm.image is made with Crystal."

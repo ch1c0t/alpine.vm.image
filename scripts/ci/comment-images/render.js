@@ -31,7 +31,7 @@ module.exports = (images, context) => {
     `- ${image.image}: \`${image.sha256}\``
   );
   const downloads = images.map(image =>
-    `gh run download ${context.runId} --repo ${owner}/${repo} \` +
+    `gh run download ${context.runId} --repo ${owner}/${repo} ` +
     `--name alpine-vm-image-${image.suffix}`
   );
 

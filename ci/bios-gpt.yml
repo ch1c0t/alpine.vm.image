@@ -1,6 +1,6 @@
 image:
-  path: alpine-bios-gpt.raw
-  format: raw
+  path: alpine-bios-gpt.qcow2
+  format: qcow2
   size: 2G
   boot_mode: BIOS
   partition: true

@@ -58,17 +58,16 @@ a unique state directory. The build requires root privileges.
 
 ## CI
 
-The CI builds the executable once, runs both spec suites, and then
-tests BIOS, BIOS/GPT, and UEFI images in parallel. The image scenarios
-use Alpine 3.25. Scripts under `scripts/ci` prepare host tools,
-configure APK, and verify the resulting disk layout.
+The CI is split into reusable workflows for compilation and specs,
+shell/Node.js checks, image builds, and PR artifact publication.
+The three image builds run in parallel and use Alpine 3.25.
 
 Each successful image job uploads an artifact retained for seven days:
 
 | Scenario | Artifact | Image |
 |---|---|---|
 | BIOS | `alpine-vm-image-bios` | `alpine-bios.qcow2` |
-| BIOS + GPT | `alpine-vm-image-bios-gpt` | `alpine-bios-gpt.raw` |
+| BIOS + GPT | `alpine-vm-image-bios-gpt` | `alpine-bios-gpt.qcow2` |
 | UEFI | `alpine-vm-image-uefi` | `alpine-uefi.qcow2` |
 
 Download an artifact from the workflow run's **Artifacts** section,
@@ -114,7 +113,7 @@ qemu-system-x86_64 \
   -m 2G \
   -smp 2 \
   -boot order=c \
-  -drive file=alpine-bios-gpt.raw,format=raw,if=virtio \
+  -drive file=alpine-bios-gpt.qcow2,format=qcow2,if=virtio \
   -nic user,model=virtio-net-pci
 ```
 

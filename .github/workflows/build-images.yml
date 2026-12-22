@@ -19,8 +19,8 @@ jobs:
             artifact: bios
           - name: BIOS with GPT
             config: ci/bios-gpt.yml
-            image: alpine-bios-gpt.raw
-            format: raw
+            image: alpine-bios-gpt.qcow2
+            format: qcow2
             layout: bios
             artifact: bios-gpt
           - name: UEFI

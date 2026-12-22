@@ -1,0 +1,16 @@
+name: Check CI scripts
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check-scripts:
+    name: Check shell and Node.js syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check CI scripts
+        run: scripts/ci/check-scripts.sh

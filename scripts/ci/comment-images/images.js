@@ -3,7 +3,7 @@ const path = require('path');
 
 const specs = [
   ['bios', 'BIOS without GPT', 'alpine-bios.qcow2', 'qcow2', 'none'],
-  ['bios-gpt', 'BIOS with GPT', 'alpine-bios-gpt.raw', 'raw', 'bios'],
+  ['bios-gpt', 'BIOS with GPT', 'alpine-bios-gpt.qcow2', 'qcow2', 'bios'],
   ['uefi', 'UEFI', 'alpine-uefi.qcow2', 'qcow2', 'uefi']
 ];
 

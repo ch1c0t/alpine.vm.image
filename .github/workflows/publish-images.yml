@@ -1,0 +1,27 @@
+name: Publish image artifacts
+
+on:
+  workflow_call:
+
+jobs:
+  publish:
+    name: Comment on pull request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download image metadata
+        uses: actions/download-artifact@v8
+        with:
+          pattern: alpine-vm-image-metadata-*
+          path: image-metadata
+          merge-multiple: false
+
+      - name: Create or update PR comment
+        uses: actions/github-script@v9
+        env:
+          TESTED_SHA: ${{ github.sha }}
+        with:
+          script: |
+            await require('./scripts/ci/comment-images')({
+              github, context, core
+            });

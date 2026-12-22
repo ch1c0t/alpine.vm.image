@@ -5,72 +5,31 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: crystal-lang/install-crystal@v1
-        with:
-          crystal: "1.22"
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.3"
-          bundler-cache: true
-      - run: shards install
-      - run: bundle exec rake
-      - run: crystal spec
-      - run: bundle exec rspec
-      - name: Check CI scripts
-        run: |
-          for script in scripts/ci/*.sh; do
-            sh -n "$script"
-          done
-          for script in scripts/ci/comment-images.js \
-            scripts/ci/comment-images/*.js; do
-            node --check "$script"
-          done
-      - name: Upload built executable
-        uses: actions/upload-artifact@v4
-        with:
-          name: alpine-vm-image
-          path: bin/alpine.vm.image
-          if-no-files-found: error
-          retention-days: 1
+    uses: ./.github/workflows/test.yml
+
+  check-scripts:
+    uses: ./.github/workflows/check-scripts.yml
 
   build-images:
-    name: Build image matrix
-    needs: test
+    needs: [test, check-scripts]
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/build-images.yml
 
-  comment-images:
-    name: Publish image artifacts to PR
+  publish-images:
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository
-    needs: [test, build-images]
-    runs-on: ubuntu-latest
+    needs: [test, check-scripts, build-images]
     permissions:
       actions: read
       contents: read
       issues: write
       pull-requests: write
-    steps:
-      - uses: actions/checkout@v4
-      - name: Download image metadata
-        uses: actions/download-artifact@v8
-        with:
-          pattern: alpine-vm-image-metadata-*
-          path: image-metadata
-          merge-multiple: false
-
-      - name: Create or update PR comment
-        uses: actions/github-script@v9
-        env:
-          TESTED_SHA: ${{ github.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        with:
-          script: |
-            await require('./scripts/ci/comment-images')({
-              github, context, core
-            });
+    uses: ./.github/workflows/publish-images.yml

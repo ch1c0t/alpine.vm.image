@@ -1,0 +1,32 @@
+name: Test
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test Crystal project
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: "1.22"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - run: shards install
+      - run: bundle exec rake
+      - run: crystal spec
+      - run: bundle exec rspec
+      - name: Upload built executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpine-vm-image
+          path: bin/alpine.vm.image
+          if-no-files-found: error
+          retention-days: 1

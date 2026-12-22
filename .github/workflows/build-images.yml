@@ -57,10 +57,40 @@ jobs:
           LAYOUT: ${{ matrix.layout }}
         run: scripts/ci/verify-image.sh "$IMAGE" "$FORMAT" "$LAYOUT"
 
+      - name: Record image metadata
+        env:
+          IMAGE: ${{ matrix.image }}
+          SCENARIO: ${{ matrix.name }}
+          FORMAT: ${{ matrix.format }}
+          LAYOUT: ${{ matrix.layout }}
+        run: |
+          mkdir -p ci-artifacts
+          size_bytes=$(stat -c '%s' "$IMAGE")
+          sha256=$(sha256sum "$IMAGE" | cut -d ' ' -f 1)
+          jq -n \
+            --arg scenario "$SCENARIO" \
+            --arg image "$IMAGE" \
+            --arg format "$FORMAT" \
+            --arg layout "$LAYOUT" \
+            --argjson size_bytes "$size_bytes" \
+            --arg sha256 "$sha256" \
+            '{scenario: $scenario, image: $image,
+              format: $format, layout: $layout,
+              size_bytes: $size_bytes, sha256: $sha256}' \
+            > "ci-artifacts/${{ matrix.artifact }}.json"
+
       - name: Upload verified image
         uses: actions/upload-artifact@v4
         with:
           name: alpine-vm-image-${{ matrix.artifact }}
           path: ${{ matrix.image }}
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload image metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpine-vm-image-metadata-${{ matrix.artifact }}
+          path: ci-artifacts/${{ matrix.artifact }}.json
           if-no-files-found: error
           retention-days: 7

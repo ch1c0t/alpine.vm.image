@@ -1,20 +1,16 @@
-def self.run(args : Array(String) = ARGV.dup)
-  unless args.size == 1
-    STDERR.puts "Usage: alpine.vm.image config.yml"
+extend Validate
+extend Build
+
+def self.run(args : Array(String) = ARGV.dup) : Nil
+  if args.size == 2 && args[0] == "validate"
+    validate(args[1])
+  elsif args.size == 1
+    build(args[0])
+  else
+    STDERR.puts "Usage: alpine.vm.image [validate] CONFIG.yml"
     exit 1
   end
-  config = Config.from_yaml(File.read(args[0]))
-  config.validate!
-  run_dir = AlpineVMImage::Host::RunDirectory.new(config.state_dir)
-  FileUtils.cp(args[0], File.join(run_dir.path, "config.yml"))
-  log_path = File.join(run_dir.path, "build.log")
-  File.open(log_path, "w") do |log|
-    Build::Runner.new(config, run_dir.path, log).run
-  end
-  File.write(File.join(run_dir.path, "report.json"),
-    "{\"status\":\"success\"}\n")
-  puts run_dir.path
-rescue ex
-  STDERR.puts "alpine.vm.image: #{ex.message}"
+rescue error
+  STDERR.puts "alpine.vm.image: #{error.message}"
   exit 1
 end

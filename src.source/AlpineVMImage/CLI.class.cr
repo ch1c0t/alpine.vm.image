@@ -5,7 +5,7 @@ def self.run(args : Array(String) = ARGV.dup)
   end
   config = Config.from_yaml(File.read(args[0]))
   config.validate!
-  run_dir = Host::RunDirectory.new(config.state_dir)
+  run_dir = AlpineVMImage::Host::RunDirectory.new(config.state_dir)
   FileUtils.cp(args[0], File.join(run_dir.path, "config.yml"))
   log_path = File.join(run_dir.path, "build.log")
   File.open(log_path, "w") do |log|

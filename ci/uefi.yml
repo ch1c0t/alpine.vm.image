@@ -3,4 +3,6 @@ image:
   format: qcow2
   size: 2G
   boot_mode: UEFI
+alpine:
+  branch: v3.25
 state_dir: .ci-state

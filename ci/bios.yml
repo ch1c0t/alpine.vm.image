@@ -4,4 +4,6 @@ image:
   size: 2G
   boot_mode: BIOS
   partition: false
+alpine:
+  branch: v3.25
 state_dir: .ci-state

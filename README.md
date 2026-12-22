@@ -55,3 +55,10 @@ use GPT with an EFI system partition and a root partition.
 
 Build runs preserve the YAML configuration and command log in
 a unique state directory. The build requires root privileges.
+
+## CI
+
+The CI builds the executable once, runs both spec suites, and then
+tests BIOS, BIOS/GPT, and UEFI images in parallel. The image scenarios
+use Alpine 3.25. Scripts under `scripts/ci` prepare host tools,
+configure APK, and verify the resulting disk layout.

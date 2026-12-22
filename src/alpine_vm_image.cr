@@ -11,12 +11,25 @@ module AlpineVMImage
   
     class Boot
       module BIOS
+        private def serial_console(data)
+          data = data.gsub(/^#?\s*default_kernel_opts=.*/) do |line|
+            options = line.split("=", 2)[1].strip
+            options = options.gsub(/\A["']|["']\z/, "")
+            values = options.split.reject { |value| value == "quiet" }
+            values.concat(["console=tty0", "console=ttyS0,115200"])
+            "default_kernel_opts=\"#{values.uniq.join(" ")}\""
+          end
+          data = data.gsub(/^#?\s*serial_port=.*/, "serial_port=0")
+          data.gsub(/^#?\s*serial_baud=.*/, "serial_baud=115200")
+        end
+
         private def bios
           path = File.join(@root, "etc/update-extlinux.conf")
           data = File.read(path)
           data = data.gsub(/^#?\s*root=.*/, "root=UUID=#{@uuid}")
-          data = data.gsub(/^#?\s*default=.*/, "default=#{@config.alpine.kernel}")
-          File.write(path, data)
+          data = data.gsub(/^#?\s*default=.*/,
+            "default=#{@config.alpine.kernel}")
+          File.write(path, serial_console(data))
           Host::Command.run!("chroot",
             [@root, "extlinux", "--install", "/boot"], @log)
           Host::Command.run!("chroot", [@root, "update-extlinux"], @log)
@@ -42,8 +55,14 @@ module AlpineVMImage
           text = "#{kernel} initrd=#{initrd} root=UUID=#{@uuid} "
           text += "rootfstype=#{@config.image.rootfs} "
           text += "modules=#{@config.alpine.initfs_features.join(",")} "
-          text += "console=tty0\n"
+          text += "console=tty0 console=ttyS0,115200\n"
           File.write(path, text)
+          shell = File.join(@root, "usr/share/edk2-shell/Shell.efi")
+          name = @config.alpine.arch == "aarch64" ?
+            "BOOTAA64.EFI" : "BOOTX64.EFI"
+          loader = File.join(@root, "boot/EFI/BOOT", name)
+          FileUtils.mkdir_p(File.dirname(loader))
+          FileUtils.cp(shell, loader)
         end
       end
     
@@ -51,10 +70,12 @@ module AlpineVMImage
       include BIOS
       include UEFI
       
-      def initialize(config : Config, root : String, uuid : String, log : IO)
+      def initialize(config : Config, root : String, uuid : String,
+                     device : String, log : IO)
         @config = config
         @root = root
         @uuid = uuid
+        @device = device
         @log = log
       end
       
@@ -404,12 +425,38 @@ module AlpineVMImage
           File.write(config, "consolefont=\"#{font}\"\n")
         end
       end
+      module GuestAgent
+        private def guest_agent
+          return unless @config.alpine.services.values.any? do |names|
+            names.includes?("qemu-guest-agent")
+          end
+          modules = File.join(@root, "etc/modules")
+          FileUtils.mkdir_p(File.dirname(modules))
+          text = File.file?(modules) ? File.read(modules) : ""
+          unless text.lines.any? { |line| line.strip == "virtio_console" }
+            File.open(modules, "a") { |file| file.puts("virtio_console") }
+          end
+          config = File.join(@root, "etc/conf.d/qemu-guest-agent")
+          FileUtils.mkdir_p(File.dirname(config))
+          File.write(config, <<-CONFIG)
+GA_METHOD="virtio-serial"
+GA_PATH="$(for name in /sys/class/virtio-ports/*/name; do
+  [ -r "$name" ] || continue
+  [ "$(cat "$name")" = "org.qemu.guest_agent.0" ] || continue
+  dir=${name%/name}
+  printf '/dev/%s\n' "${dir##*/}"
+  break
+done)"
+CONFIG
+        end
+      end
 
       include Fstab
       include Network
       include Services
       include ConfiguredServices
       include ConsoleFont
+      include GuestAgent
       
       def initialize(config : Config, root : String, uuid : String)
         @config = config
@@ -421,6 +468,7 @@ module AlpineVMImage
         fstab
         network
         console_font
+        guest_agent
         services
       end
     end

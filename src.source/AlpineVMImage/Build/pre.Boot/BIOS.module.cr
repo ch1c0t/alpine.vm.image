@@ -1,10 +1,17 @@
 private def bios
   path = File.join(@root, "etc/update-extlinux.conf")
   data = File.read(path)
-  data = data.gsub(/^#?\s*root=.*/, "root=UUID=#{@uuid}")
-  data = data.gsub(/^#?\s*default=.*/,
-    "default=#{@config.alpine.kernel}")
-  File.write(path, data)
+  data = data.lines.map do |line|
+    case line
+    when /^#?\s*root=/
+      "root=UUID=#{@uuid}\n"
+    when /^#?\s*default=/
+      "default=#{@config.alpine.kernel}\n"
+    else
+      "#{line}\n"
+    end
+  end.join
+  File.write(path, serial_console(data))
   Host::Command.run!("chroot",
     [@root, "extlinux", "--install", "/boot"], @log)
   Host::Command.run!("chroot", [@root, "update-extlinux"], @log)

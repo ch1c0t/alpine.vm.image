@@ -20,10 +20,18 @@ qemu-img info "$image" | grep -Fq "file format: $format"
 
 connected=1
 mounted=0
+boot_mounted=0
 mountpoint=
+boot_mountpoint=
 cleanup() {
+  if [ "$boot_mounted" -eq 1 ]; then
+    sudo umount "$boot_mountpoint" >/dev/null 2>&1 || true
+  fi
   if [ "$mounted" -eq 1 ]; then
     sudo umount "$mountpoint" >/dev/null 2>&1 || true
+  fi
+  if [ -n "$boot_mountpoint" ]; then
+    rmdir "$boot_mountpoint" >/dev/null 2>&1 || true
   fi
   if [ -n "$mountpoint" ]; then
     rmdir "$mountpoint" >/dev/null 2>&1 || true
@@ -51,6 +59,7 @@ verify_gpt() {
   printf '%s\n' "$table" | grep -Fq 'label: gpt'
 }
 
+boot_device=
 case "$layout" in
   none)
     verify_fs "$device" ext4
@@ -65,8 +74,9 @@ case "$layout" in
     ;;
   uefi)
     verify_gpt
-    verify_fs "$device"p1 vfat
+    boot_device="$device"p1
     root_device="$device"p2
+    verify_fs "$boot_device" vfat
     verify_fs "$root_device" ext4
     ;;
   *)
@@ -91,3 +101,17 @@ sudo grep -Fxq 'consolefont="ter-124n"' \
   "$mountpoint/etc/conf.d/consolefont"
 sudo test -f "$mountpoint/etc/init.d/consolefont"
 sudo test -L "$mountpoint/etc/runlevels/boot/consolefont"
+
+sudo test -f "$mountpoint/etc/conf.d/qemu-guest-agent"
+sudo grep -Fq '/sys/class/virtio-ports/*/name' \
+  "$mountpoint/etc/conf.d/qemu-guest-agent"
+sudo grep -Fxq "virtio_console" "$mountpoint/etc/modules"
+
+if [ -n "$boot_device" ]; then
+  sudo grep -Fxq "P:edk2-shell" "$database"
+  boot_mountpoint=$(mktemp -d)
+  sudo mount -o ro "$boot_device" "$boot_mountpoint"
+  boot_mounted=1
+  sudo test -f "$boot_mountpoint/startup.nsh"
+  sudo test -f "$boot_mountpoint/EFI/BOOT/BOOTX64.EFI"
+fi

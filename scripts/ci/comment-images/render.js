@@ -39,7 +39,8 @@ module.exports = (images, context) => {
     '<!-- alpine-vm-image-artifacts -->',
     '### Verified Alpine 3.25 VM images',
     '',
-    'All three image builds and structural checks passed.',
+    'All image builds, structural checks, and QEMU guest-agent ' +
+      '`guest-ping` tests passed.',
     '',
     '| Scenario | Image artifact | Format | Size |',
     '|---|---|---:|---:|',
@@ -53,7 +54,7 @@ module.exports = (images, context) => {
     '</details>',
     '',
     `QEMU boot commands: [Testing images with QEMU](${qemuUrl}).`,
-    'These checks verify image layout; they do not boot the guests.',
+    'Each image was booted under QEMU and answered `guest-ping`.',
     '',
     'Download with GitHub CLI:',
     '',

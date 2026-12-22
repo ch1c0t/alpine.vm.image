@@ -8,9 +8,12 @@ permissions:
 
 jobs:
   check-scripts:
-    name: Check shell and Node.js syntax
+    name: Check shell, Ruby and Node.js syntax
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
       - name: Check CI scripts
         run: scripts/ci/check-scripts.sh

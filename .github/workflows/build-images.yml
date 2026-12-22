@@ -7,6 +7,8 @@ jobs:
   build-image:
     name: Build ${{ matrix.name }}
     runs-on: ubuntu-latest
+    env:
+      QEMU_VIDEO: ${{ vars.QEMU_VIDEO || '0' }}
     strategy:
       fail-fast: false
       matrix:
@@ -17,18 +19,21 @@ jobs:
             format: qcow2
             layout: none
             artifact: bios
+            guest_agent_test: bios
           - name: BIOS with GPT
             config: ci/bios-gpt.yml
             image: alpine-bios-gpt.qcow2
             format: qcow2
             layout: bios
             artifact: bios-gpt
+            guest_agent_test: bios-gpt
           - name: UEFI
             config: ci/uefi.yml
             image: alpine-uefi.qcow2
             format: qcow2
             layout: uefi
             artifact: uefi
+            guest_agent_test: uefi
     steps:
       - uses: actions/checkout@v4
       - name: Download built executable
@@ -37,9 +42,9 @@ jobs:
           name: alpine-vm-image
           path: bin
       - run: chmod 0755 bin/alpine.vm.image
-      - uses: crystal-lang/install-crystal@v1
+      - uses: ruby/setup-ruby@v1
         with:
-          crystal: "1.22"
+          ruby-version: "3.3"
 
       - name: Install host image tools
         run: scripts/ci/install-host-tools.sh
@@ -50,12 +55,34 @@ jobs:
       - name: Build image
         run: sudo ./bin/alpine.vm.image "${{ matrix.config }}"
 
+      - name: Prepare image for QEMU
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          sudo chown "$(id -u):$(id -g)" "$IMAGE"
+          chmod 0644 "$IMAGE"
+
       - name: Verify image and guest configuration
         env:
           IMAGE: ${{ matrix.image }}
           FORMAT: ${{ matrix.format }}
           LAYOUT: ${{ matrix.layout }}
         run: scripts/ci/verify-image.sh "$IMAGE" "$FORMAT" "$LAYOUT"
+
+      - name: Boot image and test guest agent
+        run: >-
+          ruby scripts/ci/test-guest-agent.rb
+          ci/qemu-guest-agent.yml "${{ matrix.guest_agent_test }}"
+
+      - name: Upload QEMU diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-diagnostics-${{ matrix.artifact }}
+          path: ci-artifacts/qemu-guest-agent/${{ matrix.guest_agent_test }}
+          if-no-files-found: warn
+          retention-days: 7
+          compression-level: 0
 
       - name: Record image metadata
         env:

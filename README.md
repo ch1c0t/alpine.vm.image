@@ -53,7 +53,9 @@ state_dir: ~/.local/state/alpine.vm.image/runs
 BIOS images default to a partitionless filesystem. Set
 `image.partition: true` to use GPT with one BIOS-bootable partition.
 That layout installs Syslinux's GPT MBR boot code. UEFI images always
-use GPT with an EFI system partition and a root partition.
+use GPT with an EFI system partition and a root partition. The image
+installs EDK2 Shell as the fallback EFI loader; it executes startup.nsh
+to start the Alpine kernel.
 
 Build runs preserve the YAML configuration and command log in
 a unique state directory. The build requires root privileges.
@@ -70,6 +72,13 @@ normal font. This writes `consolefont="ter-124n"` to
 runlevel. OpenRC expects the font name without `.psf.gz`; the
 corresponding file is `/usr/share/consolefonts/ter-124n.psf.gz`.
 
+The image builder loads the `virtio_console` module and configures
+`GA_PATH` to discover the matching channel under
+`/sys/class/virtio-ports`. It uses the corresponding `/dev/vport*`
+device directly, avoiding dependence on the udev-created
+`/dev/virtio-ports/` alias that minimal Alpine installations do not
+provide by default.
+
 When running an image with QEMU, attach the guest-agent virtio-serial
 port to make the agent available to the host:
 
@@ -79,12 +88,21 @@ port to make the agent available to the host:
 -device virtserialport,chardev=qga0,name=org.qemu.guest_agent.0
 ```
 
-With `socat` installed on the host, test the agent with:
+With `socat` installed on the host, synchronize the protocol and
+send `guest-ping`:
 
 ```sh
-printf '{"execute":"guest-ping"}\n' | \
+printf '%b' '\377{"execute":"guest-sync-delimited","arguments":{"id":1}}\n{"execute":"guest-ping"}\n' | \
   socat - UNIX-CONNECT:/tmp/qga.sock
 ```
+
+CI boots all three images and checks the same `guest-ping` command.
+The kernel sends boot output to both the VGA console and ttyS0.
+CI retains QEMU logs, serial logs, and structured guest-agent data
+as diagnostic artifacts. Set the repository Actions variable
+`QEMU_VIDEO=1` to additionally record the display using Xvfb and
+FFmpeg. QEMU settings and image variants are in
+`ci/qemu-guest-agent.yml`.
 
 ## CI
 

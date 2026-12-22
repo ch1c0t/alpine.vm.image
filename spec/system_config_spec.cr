@@ -22,6 +22,11 @@ describe AlpineVMImage::Build::SystemConfig do
     File.readlink(qga).should eq("/etc/init.d/qemu-guest-agent")
     conf = File.join(root, "etc/conf.d/consolefont")
     File.read(conf).should eq("consolefont=\"ter-124n\"\n")
+    agent = File.read(File.join(root, "etc/conf.d/qemu-guest-agent"))
+    agent.should contain("/sys/class/virtio-ports/*/name")
+    agent.should contain("org.qemu.guest_agent.0")
+    modules = File.read(File.join(root, "etc/modules"))
+    modules.should contain("virtio_console")
     font_link = File.join(root, "etc/runlevels/boot/consolefont")
     File.symlink?(font_link).should be_true
     FileUtils.rm_rf(root)

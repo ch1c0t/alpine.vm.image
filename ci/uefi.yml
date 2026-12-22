@@ -10,6 +10,7 @@ alpine:
     - qemu-guest-agent
     - qemu-guest-agent-openrc
     - font-terminus
+    - edk2-shell
   services:
     default:
       - qemu-guest-agent

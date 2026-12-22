@@ -1,4 +1,5 @@
 include Initfs
+include SerialConsole
 include BIOS
 include UEFI
 

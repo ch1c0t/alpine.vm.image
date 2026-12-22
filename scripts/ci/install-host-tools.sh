@@ -2,7 +2,7 @@
 set -eu
 
 sudo apt-get update
-sudo apt-get install -y \
+sudo apt-get install -y --no-install-recommends \
   qemu-utils \
   qemu-system-x86 \
   ovmf \

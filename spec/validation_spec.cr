@@ -9,4 +9,13 @@ describe AlpineVMImage::Config do
       config.validate!
     end
   end
+
+  it "rejects unsafe OpenRC service names" do
+    config = AlpineVMImage::Config.from_yaml(
+      "alpine:\n  services:\n    default: [../outside]\n"
+    )
+    expect_raises(ArgumentError, "invalid OpenRC services") do
+      config.validate!
+    end
+  end
 end

@@ -6,4 +6,12 @@ image:
   partition: true
 alpine:
   branch: v3.25
+  packages:
+    - qemu-guest-agent
+    - qemu-guest-agent-openrc
+    - font-terminus
+  services:
+    default:
+      - qemu-guest-agent
+  console_font: ter-124n
 state_dir: .ci-state

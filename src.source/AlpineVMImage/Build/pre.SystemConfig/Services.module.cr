@@ -7,6 +7,7 @@ private def services
   add("shutdown", %w(killprocs savecache mount-ro))
   seed = File.join(@root, "etc/init.d/seedrng")
   add("boot", %w(seedrng)) if File.exists?(seed)
+  enable_configured_services
 end
 
 private def add(level, names)

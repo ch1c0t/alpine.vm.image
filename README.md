@@ -42,6 +42,8 @@ alpine:
   mirror: https://dl-cdn.alpinelinux.org/alpine
   kernel: virt
   packages: []
+  services: {}
+  console_font: null
   initfs_features: [kms, scsi, virtio]
 apk: apk
 keys_dir: /etc/apk/keys
@@ -55,6 +57,34 @@ use GPT with an EFI system partition and a root partition.
 
 Build runs preserve the YAML configuration and command log in
 a unique state directory. The build requires root privileges.
+
+## Guest integration
+
+The CI images include `qemu-guest-agent`, its OpenRC integration,
+and `font-terminus`. The agent is enabled in the `default` runlevel.
+Set `alpine.services` to map OpenRC runlevels to service names.
+
+Set `alpine.console_font: ter-124n` to configure the Terminus 12x24
+normal font. This writes `consolefont="ter-124n"` to
+`/etc/conf.d/consolefont` and enables `consolefont` in the `boot`
+runlevel. OpenRC expects the font name without `.psf.gz`; the
+corresponding file is `/usr/share/consolefonts/ter-124n.psf.gz`.
+
+When running an image with QEMU, attach the guest-agent virtio-serial
+port to make the agent available to the host:
+
+```sh
+-chardev socket,path=/tmp/qga.sock,server=on,wait=off,id=qga0 \
+-device virtio-serial-pci \
+-device virtserialport,chardev=qga0,name=org.qemu.guest_agent.0
+```
+
+With `socat` installed on the host, test the agent with:
+
+```sh
+printf '{"execute":"guest-ping"}\n' | \
+  socat - UNIX-CONNECT:/tmp/qga.sock
+```
 
 ## CI
 

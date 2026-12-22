@@ -3,6 +3,15 @@ image:
   format: qcow2
   size: 2G
   boot_mode: UEFI
+
 alpine:
   branch: v3.25
+  packages:
+    - qemu-guest-agent
+    - qemu-guest-agent-openrc
+    - font-terminus
+  services:
+    default:
+      - qemu-guest-agent
+  console_font: ter-124n
 state_dir: .ci-state

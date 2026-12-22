@@ -74,6 +74,11 @@ Every matrix entry:
 6. Verifies the image format and partition/filesystem layout.
 7. Records image metadata and uploads the image and metadata artifacts.
 
+All three scenarios install `qemu-guest-agent`,
+`qemu-guest-agent-openrc`, and `font-terminus`. The agent is enabled
+in the `default` runlevel. The `ter-124n` console font is configured
+and the OpenRC `consolefont` service is enabled in `boot`.
+
 The matrix scenarios are:
 
 | Scenario | Configuration | Image | Expected layout |
@@ -81,6 +86,10 @@ The matrix scenarios are:
 | BIOS without GPT | `ci/bios.yml` | `alpine-bios.qcow2` | ext4 on the image device |
 | BIOS with GPT | `ci/bios-gpt.yml` | `alpine-bios-gpt.qcow2` | GPT, BIOS-bootable partition, ext4 |
 | UEFI | `ci/uefi.yml` | `alpine-uefi.qcow2` | GPT, EFI vfat partition, ext4 root |
+
+The verifier also mounts the image root filesystem read-only and
+checks the APK package database, service links, Terminus font file,
+and console-font configuration.
 
 The verifier first checks the declared format with `qemu-img info`,
 then attaches the image to `/dev/nbd15`. It checks the partition

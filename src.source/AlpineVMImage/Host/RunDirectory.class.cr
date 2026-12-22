@@ -11,4 +11,7 @@ def initialize(base : String)
     @path = File.join(root, "#{stamp}-#{Process.pid}-#{suffix}")
   end
   Dir.mkdir(@path)
+  latest = File.join(root, "latest")
+  File.delete(latest) if File.symlink?(latest)
+  File.symlink(@path, latest)
 end

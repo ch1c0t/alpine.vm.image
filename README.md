@@ -62,3 +62,83 @@ The CI builds the executable once, runs both spec suites, and then
 tests BIOS, BIOS/GPT, and UEFI images in parallel. The image scenarios
 use Alpine 3.25. Scripts under `scripts/ci` prepare host tools,
 configure APK, and verify the resulting disk layout.
+
+Each successful image job uploads an artifact retained for seven days:
+
+| Scenario | Artifact | Image |
+|---|---|---|
+| BIOS | `alpine-vm-image-bios` | `alpine-bios.qcow2` |
+| BIOS + GPT | `alpine-vm-image-bios-gpt` | `alpine-bios-gpt.raw` |
+| UEFI | `alpine-vm-image-uefi` | `alpine-uefi.qcow2` |
+
+Download an artifact from the workflow run's **Artifacts** section,
+or use the GitHub CLI. Replace `RUN_ID` with the Actions run ID:
+
+```sh
+gh run download RUN_ID \
+  --repo ch1c0t/alpine.vm.image \
+  --name alpine-vm-image-bios
+gh run download RUN_ID \
+  --repo ch1c0t/alpine.vm.image \
+  --name alpine-vm-image-bios-gpt
+gh run download RUN_ID \
+  --repo ch1c0t/alpine.vm.image \
+  --name alpine-vm-image-uefi
+```
+
+## Testing images with QEMU
+
+Install QEMU. For UEFI testing, also install OVMF:
+
+```sh
+sudo apt install qemu-system-x86 ovmf
+```
+
+The BIOS images use SeaBIOS, which QEMU supplies by default.
+
+**BIOS without GPT:**
+
+```sh
+qemu-system-x86_64 \
+  -m 2G \
+  -smp 2 \
+  -boot order=c \
+  -drive file=alpine-bios.qcow2,format=qcow2,if=virtio \
+  -nic user,model=virtio-net-pci
+```
+
+**BIOS with GPT:**
+
+```sh
+qemu-system-x86_64 \
+  -m 2G \
+  -smp 2 \
+  -boot order=c \
+  -drive file=alpine-bios-gpt.raw,format=raw,if=virtio \
+  -nic user,model=virtio-net-pci
+```
+
+**UEFI:**
+
+Ubuntu's `ovmf` package provides matching 4 MiB CODE and VARS
+firmware files. Adjust these paths on other distributions:
+
+```sh
+OVMF_CODE=/usr/share/OVMF/OVMF_CODE_4M.fd
+OVMF_VARS=/usr/share/OVMF/OVMF_VARS_4M.fd
+cp "$OVMF_VARS" ./OVMF_VARS.fd
+
+qemu-system-x86_64 \
+  -m 2G \
+  -smp 2 \
+  -drive if=pflash,format=raw,unit=0,readonly=on,file="$OVMF_CODE" \
+  -drive if=pflash,format=raw,unit=1,file=OVMF_VARS.fd \
+  -drive file=alpine-uefi.qcow2,format=qcow2,if=ide \
+  -nic user,model=virtio-net-pci
+```
+
+Keep the writable `OVMF_VARS.fd` for a test session. To reset
+UEFI firmware settings, recreate it from the VARS template. Do not
+write guest firmware variables into the packaged template.
+
+Add `-enable-kvm` to the commands when KVM is available on the host.

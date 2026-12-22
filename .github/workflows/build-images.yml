@@ -40,9 +40,6 @@ jobs:
           name: alpine-vm-image
           path: bin
       - run: chmod 0755 bin/alpine.vm.image
-      - uses: crystal-lang/install-crystal@v1
-        with:
-          crystal: "1.22"
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"

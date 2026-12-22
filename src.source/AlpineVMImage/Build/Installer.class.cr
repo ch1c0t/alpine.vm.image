@@ -8,11 +8,12 @@ def initialize(config : Config, mounts : Mounts, log : IO)
   @root = mounts.root
   @uuid = mounts.root_uuid
   @log = log
+  @virtual_mounted = [] of String
 end
 
 def run
   repositories
-  @virtual_mounted = [] of String
+  @virtual_mounted.clear
   begin
     virtual_mounts
     packages

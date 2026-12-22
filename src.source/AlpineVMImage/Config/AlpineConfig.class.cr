@@ -7,3 +7,13 @@ property kernel : String = "virt"
 property packages : Array(String) = [] of String
 property initfs_features : Array(String) = ["kms", "scsi", "virtio"]
 property repositories_file : String? = nil
+
+def initialize
+  @arch = "x86_64"
+  @branch = "latest-stable"
+  @mirror = "https://dl-cdn.alpinelinux.org/alpine"
+  @kernel = "virt"
+  @packages = [] of String
+  @initfs_features = ["kms", "scsi", "virtio"]
+  @repositories_file = nil
+end

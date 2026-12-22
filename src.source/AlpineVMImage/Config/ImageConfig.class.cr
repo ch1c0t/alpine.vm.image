@@ -6,3 +6,12 @@ property size : String = "2G"
 property rootfs : String = "ext4"
 property boot_mode : String = "BIOS"
 property overwrite : Bool = false
+
+def initialize
+  @path = "alpine.qcow2"
+  @format = "qcow2"
+  @size = "2G"
+  @rootfs = "ext4"
+  @boot_mode = "BIOS"
+  @overwrite = false
+end

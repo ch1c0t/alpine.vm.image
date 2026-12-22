@@ -53,7 +53,9 @@ state_dir: ~/.local/state/alpine.vm.image/runs
 BIOS images default to a partitionless filesystem. Set
 `image.partition: true` to use GPT with one BIOS-bootable partition.
 That layout installs Syslinux's GPT MBR boot code. UEFI images always
-use GPT with an EFI system partition and a root partition.
+use GPT with an EFI system partition and a root partition. The image
+installs EDK2 Shell as the fallback EFI loader; it executes startup.nsh
+to start the Alpine kernel.
 
 Build runs preserve the YAML configuration and command log in
 a unique state directory. The build requires root privileges.

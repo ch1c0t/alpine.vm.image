@@ -49,8 +49,10 @@ collected through QGA when it responds.
 The guest boot configuration enables console output on ttyS0.
 BIOS images configure serial_port and serial_baud in
 /etc/update-extlinux.conf. UEFI images pass console=ttyS0,115200
-through startup.nsh. This captures kernel messages without requiring
-a graphical display.
+through startup.nsh. UEFI images also install edk2-shell at
+EFI/BOOT/BOOTX64.EFI. OVMF launches this fallback EFI application,
+which executes startup.nsh and starts the Alpine kernel. This avoids
+assuming that firmware provides an internal EFI Shell.
 
 Diagnostics are uploaded on both success and failure:
 qemu-diagnostics-bios, qemu-diagnostics-bios-gpt, and

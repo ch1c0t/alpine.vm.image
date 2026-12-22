@@ -3,7 +3,7 @@ include VirtualMounts
 include Packages
 include Configure
 
-def initialize(config, mounts, log)
+def initialize(config : Config, mounts : Mounts, log : IO)
   @config = config
   @root = mounts.root
   @uuid = mounts.root_uuid

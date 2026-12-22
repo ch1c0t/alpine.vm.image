@@ -1,6 +1,6 @@
 include Execute
 
-def initialize(config, run_dir, log)
+def initialize(config : Config, run_dir : String, log : IO)
   @config = config
   @run_dir = run_dir
   @log = log

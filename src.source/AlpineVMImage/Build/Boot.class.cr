@@ -2,7 +2,7 @@ include Initfs
 include BIOS
 include UEFI
 
-def initialize(config, root, uuid, log)
+def initialize(config : Config, root : String, uuid : String, log : IO)
   @config = config
   @root = root
   @uuid = uuid

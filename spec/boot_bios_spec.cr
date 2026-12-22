@@ -24,6 +24,8 @@ describe AlpineVMImage::Build::Boot do
         config, root, "uuid", "/dev/nbd0", IO::Memory.new
       ).run
       data = File.read(config_path)
+      data.should contain("root=UUID=uuid")
+      data.should contain("default=virt")
       data.should contain("console=ttyS0,115200")
       data.should contain("serial_port=0")
       data.should contain("serial_baud=115200")

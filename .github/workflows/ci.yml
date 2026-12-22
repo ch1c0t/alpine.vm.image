@@ -21,10 +21,14 @@ jobs:
       - run: bundle exec rake
       - run: crystal spec
       - run: bundle exec rspec
-      - name: Check CI shell scripts
+      - name: Check CI scripts
         run: |
           for script in scripts/ci/*.sh; do
             sh -n "$script"
+          done
+          for script in scripts/ci/comment-images.js \
+            scripts/ci/comment-images/*.js; do
+            node --check "$script"
           done
       - name: Upload built executable
         uses: actions/upload-artifact@v4
@@ -48,9 +52,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: read
+      contents: read
       issues: write
       pull-requests: write
     steps:
+      - uses: actions/checkout@v4
       - name: Download image metadata
         uses: actions/download-artifact@v8
         with:
@@ -65,171 +71,6 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         with:
           script: |
-            const fs = require('fs');
-            const path = require('path');
-
-            const specs = [
-              {
-                suffix: 'bios',
-                scenario: 'BIOS without GPT',
-                image: 'alpine-bios.qcow2',
-                format: 'qcow2'
-              },
-              {
-                suffix: 'bios-gpt',
-                scenario: 'BIOS with GPT',
-                image: 'alpine-bios-gpt.raw',
-                format: 'raw'
-              },
-              {
-                suffix: 'uefi',
-                scenario: 'UEFI',
-                image: 'alpine-uefi.qcow2',
-                format: 'qcow2'
-              }
-            ];
-
-            const { owner, repo } = context.repo;
-            const runId = context.runId;
-            const artifacts = await github.paginate(
-              github.rest.actions.listWorkflowRunArtifacts,
-              { owner, repo, run_id: runId, per_page: 100 }
-            );
-            const byName = new Map(
-              artifacts.map(artifact => [artifact.name, artifact])
-            );
-
-            function readMetadata(spec) {
-              const name = `alpine-vm-image-metadata-${spec.suffix}`;
-              const artifact = byName.get(name);
-              const metadataPath = path.join(
-                process.env.GITHUB_WORKSPACE,
-                'image-metadata',
-                name,
-                `${spec.suffix}.json`
-              );
-
-              if (!artifact || artifact.expired) {
-                throw new Error(`Missing image artifact: ${name}`);
-              }
-
-              const metadata = JSON.parse(
-                fs.readFileSync(metadataPath, 'utf8')
-              );
-              if (
-                metadata.image !== spec.image ||
-                metadata.format !== spec.format ||
-                !Number.isSafeInteger(metadata.size_bytes) ||
-                !/^[0-9a-f]{64}$/.test(metadata.sha256)
-              ) {
-                throw new Error(`Invalid metadata for ${spec.image}`);
-              }
-
-              const imageName = `alpine-vm-image-${spec.suffix}`;
-              const imageArtifact = byName.get(imageName);
-              if (!imageArtifact || imageArtifact.expired) {
-                throw new Error(`Missing image artifact: ${imageName}`);
-              }
-
-              return { ...metadata, artifact: imageArtifact };
-            }
-
-            function humanSize(bytes) {
-              const units = ['B', 'KiB', 'MiB', 'GiB'];
-              let size = bytes;
-              let index = 0;
-              while (size >= 1024 && index < units.length - 1) {
-                size /= 1024;
-                index++;
-              }
-              return `${size.toFixed(1)} ${units[index]}`;
-            }
-
-            const images = specs.map(spec => ({
-              ...spec,
-              ...readMetadata(spec)
-            }));
-            const baseUrl = process.env.GITHUB_SERVER_URL;
-            const repoUrl = `${baseUrl}/${owner}/${repo}`;
-            const runUrl = `${repoUrl}/actions/runs/${runId}`;
-            const qemuUrl =
-              `${repoUrl}/blob/${process.env.PR_HEAD_SHA}` +
-              '/README.md#testing-images-with-qemu';
-
-            const rows = images.map(image => {
-              const url = `${runUrl}/artifacts/${image.artifact.id}`;
-              return [
-                `| ${image.scenario}`,
-                `[${image.image}](${url})`,
-                image.format,
-                humanSize(image.size_bytes),
-                '|'
-              ].join(' | ');
+            await require('./scripts/ci/comment-images')({
+              github, context, core
             });
-
-            const hashes = images.map(image =>
-              `- ${image.image}: \`${image.sha256}\``
-            );
-            const marker = '<!-- alpine-vm-image-artifacts -->';
-            const body = [
-              marker,
-              '### Verified Alpine 3.25 VM images',
-              '',
-              'All three image builds and structural checks passed.',
-              '',
-              '| Scenario | Image artifact | Format | Size |',
-              '|---|---|---:|---:|',
-              ...rows,
-              '',
-              '<details>',
-              '<summary>SHA-256 checksums</summary>',
-              '',
-              ...hashes,
-              '',
-              '</details>',
-              '',
-              `QEMU boot commands: [Testing images with QEMU](${qemuUrl}).`,
-              'These CI checks verify image layout; they do not boot the guests.',
-              '',
-              'Download with GitHub CLI:',
-              '',
-              '```sh',
-              ...images.map(image =>
-                `gh run download ${runId} --repo ${owner}/${repo} \` +
-                `--name alpine-vm-image-${image.suffix}`
-              ),
-              '```',
-              '',
-              `Artifacts expire after seven days. [Workflow run](${runUrl}).`,
-              `Tested merge commit: [${process.env.TESTED_SHA.slice(0, 12)}]` +
-                `(${repoUrl}/commit/${process.env.TESTED_SHA}) · ` +
-                `PR head: [${process.env.PR_HEAD_SHA.slice(0, 12)}]` +
-                `(${repoUrl}/commit/${process.env.PR_HEAD_SHA})`
-            ].join('\n');
-
-            const comments = await github.paginate(
-              github.rest.issues.listComments,
-              { owner, repo, issue_number: context.issue.number }
-            );
-            const existing = comments.find(comment =>
-              comment.user?.login === 'github-actions[bot]' &&
-              comment.body?.includes(marker)
-            );
-
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner,
-                repo,
-                comment_id: existing.id,
-                body
-              });
-              core.info(`Updated PR comment ${existing.id}`);
-            } else {
-              await github.rest.issues.createComment({
-                owner,
-                repo,
-                issue_number: context.issue.number,
-                body
-              });
-              core.info('Created PR image artifact comment');
-            }

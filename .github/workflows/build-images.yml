@@ -64,20 +64,9 @@ jobs:
           FORMAT: ${{ matrix.format }}
           LAYOUT: ${{ matrix.layout }}
         run: |
-          mkdir -p ci-artifacts
-          size_bytes=$(stat -c '%s' "$IMAGE")
-          sha256=$(sha256sum "$IMAGE" | cut -d ' ' -f 1)
-          jq -n \
-            --arg scenario "$SCENARIO" \
-            --arg image "$IMAGE" \
-            --arg format "$FORMAT" \
-            --arg layout "$LAYOUT" \
-            --argjson size_bytes "$size_bytes" \
-            --arg sha256 "$sha256" \
-            '{scenario: $scenario, image: $image,
-              format: $format, layout: $layout,
-              size_bytes: $size_bytes, sha256: $sha256}' \
-            > "ci-artifacts/${{ matrix.artifact }}.json"
+          scripts/ci/record-image-metadata.sh \
+            "$IMAGE" "$SCENARIO" "$FORMAT" "$LAYOUT" \
+            "ci-artifacts/${{ matrix.artifact }}.json"
 
       - name: Upload verified image
         uses: actions/upload-artifact@v4

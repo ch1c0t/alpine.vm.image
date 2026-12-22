@@ -5,7 +5,7 @@ private def repositories
   source = System::Paths.expand(@config.keys_dir)
   files = Dir.glob(File.join(source, "*"))
   if files.empty?
-    raise System::Error.new("No APK keys in #{source}")
+    raise Exception.new("No APK keys in #{source}")
   end
   files.each { |key| FileUtils.cp(key, keys) }
   path = File.join(dir, "repositories")

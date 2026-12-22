@@ -8,6 +8,6 @@ private def partition(device, config, log)
   @root_device = "#{device}p2"
   sleep 1.seconds
   unless File.exists?(@boot_device) && File.exists?(@root_device)
-    raise System::Error.new("Partition nodes are missing")
+    raise Exception.new("Partition nodes are missing")
   end
 end

@@ -14,6 +14,6 @@ private def find_free(log : IO) : String
     sleep 1.seconds
     index = find.call
   end
-  raise System::Error.new("No free NBD device") unless index
+  raise Exception.new("No free NBD device") unless index
   "/dev/nbd#{index}"
 end

@@ -10,4 +10,13 @@ describe AlpineVMImage::Config do
     config.iso.not_nil!.profile.should eq("virt")
     config.iso.not_nil!.runtime.should eq("auto")
   end
+
+  it "accepts every supported ISO runtime" do
+    %w[auto native docker].each do |runtime|
+      config = AlpineVMImage::Config.from_yaml(
+        "iso:\n  runtime: #{runtime}\n"
+      )
+      config.validate!
+    end
+  end
 end

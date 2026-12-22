@@ -24,7 +24,7 @@ private def build_script : String
     io << "'#{iso.aports_repository}' aports\n"
     io << "cp mkimg.alpinevmimage.sh aports/scripts/\n"
     io << "cp genapkovl-alpinevmimage.sh aports/scripts/\n"
-    io << "cd aports\n"
+    io << "mkdir -p work\ncd aports\n"
     io << "export SOURCE_DATE_EPOCH=\"$(git log -1 --format=%ct)\"\n"
     io << "./scripts/mkimage.sh --tag '#{iso.tag}' "
     io << "--outdir /output --workdir /workspace/work "

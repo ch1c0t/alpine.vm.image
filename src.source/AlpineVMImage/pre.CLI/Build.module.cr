@@ -10,7 +10,7 @@ def build(path : String) : Nil
   begin
     File.open(File.join(run_dir.path, "build.log"), "w") do |log|
       if config.iso
-        ISO::Runner.new(config, run_dir.path, log).run
+        Build::ISO::Runner.new(config, run_dir.path, log).run
       else
         Build::Runner.new(config, run_dir.path, log).run
       end

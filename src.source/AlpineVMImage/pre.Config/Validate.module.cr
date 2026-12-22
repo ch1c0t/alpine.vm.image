@@ -19,6 +19,7 @@ def validate!
   raise ArgumentError.new("invalid package name") if
     alpine.packages.any? { |name| name.strip.empty? }
   validate_services!
+  validate_font!
   validate_iso!
   self
 end

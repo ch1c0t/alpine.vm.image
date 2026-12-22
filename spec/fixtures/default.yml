@@ -1,0 +1,10 @@
+image:
+  path: alpine.qcow2
+  format: qcow2
+  size: 2G
+  rootfs: ext4
+  boot_mode: BIOS
+alpine:
+  arch: x86_64
+  branch: latest-stable
+  kernel: virt

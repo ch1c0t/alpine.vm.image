@@ -1,9 +1,9 @@
 ---
 name: alpine.vm.image
-version: 0.0.0
+version: 0.1.0
 authors:
-- Anatoly Chernov <chertoly@gmail.com>
+- Anatoly Chernov
 targets:
   alpine.vm.image:
     main: src/bin/alpine.vm.image.cr
-crystal: ">= 1.20.3"
+crystal: ">= 1.22.0"

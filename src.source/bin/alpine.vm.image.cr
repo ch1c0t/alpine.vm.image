@@ -1,1 +1,3 @@
-puts "alpine.vm.image is made with Crystal."
+require "../alpine_vm_image"
+
+AlpineVMImage::CLI.run

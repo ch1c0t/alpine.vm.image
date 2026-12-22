@@ -1,5 +1,5 @@
-source 'https://rubygems.org'
+source "https://rubygems.org"
 
-gem 'rake'
-gem 'bgem', github: 'ch1c0t/bgem', branch: 'main'
-gem 'rspec'
+gem "bgem"
+gem "rake"
+gem "rspec"

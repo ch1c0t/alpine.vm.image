@@ -5,6 +5,6 @@ private def uefi
   text = "#{kernel} initrd=#{initrd} root=UUID=#{@uuid} "
   text += "rootfstype=#{@config.image.rootfs} "
   text += "modules=#{@config.alpine.initfs_features.join(",")} "
-  text += "console=tty0\n"
+  text += "console=tty0 console=ttyS0,115200\n"
   File.write(path, text)
 end

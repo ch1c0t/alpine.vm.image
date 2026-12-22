@@ -7,6 +7,8 @@ jobs:
   build-image:
     name: Build ${{ matrix.name }}
     runs-on: ubuntu-latest
+    env:
+      QEMU_VIDEO: ${{ vars.QEMU_VIDEO || '0' }}
     strategy:
       fail-fast: false
       matrix:
@@ -53,6 +55,13 @@ jobs:
       - name: Build image
         run: sudo ./bin/alpine.vm.image "${{ matrix.config }}"
 
+      - name: Prepare image for QEMU
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          sudo chown "$(id -u):$(id -g)" "$IMAGE"
+          chmod 0644 "$IMAGE"
+
       - name: Verify image and guest configuration
         env:
           IMAGE: ${{ matrix.image }}
@@ -65,14 +74,15 @@ jobs:
           ruby scripts/ci/test-guest-agent.rb
           ci/qemu-guest-agent.yml "${{ matrix.guest_agent_test }}"
 
-      - name: Upload QEMU boot log on failure
-        if: failure()
+      - name: Upload QEMU diagnostics
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qemu-guest-agent-log-${{ matrix.artifact }}
-          path: ci-artifacts/qemu-guest-agent/${{ matrix.guest_agent_test }}.log
-          if-no-files-found: ignore
+          name: qemu-diagnostics-${{ matrix.artifact }}
+          path: ci-artifacts/qemu-guest-agent/${{ matrix.guest_agent_test }}
+          if-no-files-found: warn
           retention-days: 7
+          compression-level: 0
 
       - name: Record image metadata
         env:

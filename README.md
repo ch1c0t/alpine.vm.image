@@ -95,7 +95,11 @@ printf '%b' '\377{"execute":"guest-sync-delimited","arguments":{"id":1}}\n{"exec
 ```
 
 CI boots all three images and checks the same `guest-ping` command.
-Its QEMU settings and image variants are in
+The kernel sends boot output to both the VGA console and ttyS0.
+CI retains QEMU logs, serial logs, and structured guest-agent data
+as diagnostic artifacts. Set the repository Actions variable
+`QEMU_VIDEO=1` to additionally record the display using Xvfb and
+FFmpeg. QEMU settings and image variants are in
 `ci/qemu-guest-agent.yml`.
 
 ## CI

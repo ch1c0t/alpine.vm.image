@@ -1,10 +1,22 @@
+private def serial_console(data)
+  data = data.gsub(/^#?\s*default_kernel_opts=.*/) do |line|
+    options = line.split("=", 2)[1].strip
+    options = options.gsub(/\A["']|["']\z/, "")
+    values = options.split.reject { |value| value == "quiet" }
+    values.concat(["console=tty0", "console=ttyS0,115200"])
+    "default_kernel_opts=\"#{values.uniq.join(" ")}\""
+  end
+  data = data.gsub(/^#?\s*serial_port=.*/, "serial_port=0")
+  data.gsub(/^#?\s*serial_baud=.*/, "serial_baud=115200")
+end
+
 private def bios
   path = File.join(@root, "etc/update-extlinux.conf")
   data = File.read(path)
   data = data.gsub(/^#?\s*root=.*/, "root=UUID=#{@uuid}")
   data = data.gsub(/^#?\s*default=.*/,
     "default=#{@config.alpine.kernel}")
-  File.write(path, data)
+  File.write(path, serial_console(data))
   Host::Command.run!("chroot",
     [@root, "extlinux", "--install", "/boot"], @log)
   Host::Command.run!("chroot", [@root, "update-extlinux"], @log)

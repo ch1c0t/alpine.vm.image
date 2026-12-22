@@ -1,0 +1,17 @@
+require "./spec_helper"
+
+describe AlpineVMImage::Build::Boot do
+  it "configures the UEFI serial console" do
+    root = "/tmp/alpine-vm-image-uefi-#{Process.pid}"
+    initfs = File.join(root, "etc/mkinitfs")
+    FileUtils.mkdir_p(initfs)
+    File.write(File.join(initfs, "mkinitfs.conf"), "features=\"\"\n")
+    config = AlpineVMImage::Config.from_yaml("image:\n  boot_mode: UEFI\n")
+    AlpineVMImage::Build::Boot.new(
+      config, root, "uuid", "/dev/nbd0", IO::Memory.new
+    ).run
+    startup = File.read(File.join(root, "boot/startup.nsh"))
+    startup.should contain("console=tty0 console=ttyS0,115200")
+    FileUtils.rm_rf(root)
+  end
+end

@@ -11,12 +11,25 @@ module AlpineVMImage
   
     class Boot
       module BIOS
+        private def serial_console(data)
+          data = data.gsub(/^#?\s*default_kernel_opts=.*/) do |line|
+            options = line.split("=", 2)[1].strip
+            options = options.gsub(/\A["']|["']\z/, "")
+            values = options.split.reject { |value| value == "quiet" }
+            values.concat(["console=tty0", "console=ttyS0,115200"])
+            "default_kernel_opts=\"#{values.uniq.join(" ")}\""
+          end
+          data = data.gsub(/^#?\s*serial_port=.*/, "serial_port=0")
+          data.gsub(/^#?\s*serial_baud=.*/, "serial_baud=115200")
+        end
+
         private def bios
           path = File.join(@root, "etc/update-extlinux.conf")
           data = File.read(path)
           data = data.gsub(/^#?\s*root=.*/, "root=UUID=#{@uuid}")
-          data = data.gsub(/^#?\s*default=.*/, "default=#{@config.alpine.kernel}")
-          File.write(path, data)
+          data = data.gsub(/^#?\s*default=.*/,
+            "default=#{@config.alpine.kernel}")
+          File.write(path, serial_console(data))
           Host::Command.run!("chroot",
             [@root, "extlinux", "--install", "/boot"], @log)
           Host::Command.run!("chroot", [@root, "update-extlinux"], @log)
@@ -42,7 +55,7 @@ module AlpineVMImage
           text = "#{kernel} initrd=#{initrd} root=UUID=#{@uuid} "
           text += "rootfstype=#{@config.image.rootfs} "
           text += "modules=#{@config.alpine.initfs_features.join(",")} "
-          text += "console=tty0\n"
+          text += "console=tty0 console=ttyS0,115200\n"
           File.write(path, text)
         end
       end
@@ -51,10 +64,12 @@ module AlpineVMImage
       include BIOS
       include UEFI
       
-      def initialize(config : Config, root : String, uuid : String, log : IO)
+      def initialize(config : Config, root : String, uuid : String,
+                     device : String, log : IO)
         @config = config
         @root = root
         @uuid = uuid
+        @device = device
         @log = log
       end
       

@@ -8,6 +8,9 @@ qemu:
   response_timeout_seconds: 5
   retry_interval_seconds: 1
   shutdown_timeout_seconds: 5
+  video:
+    display: ":95"
+    resolution: "1280x800"
   uefi_firmware:
     code: /usr/share/OVMF/OVMF_CODE_4M.fd
     vars: /usr/share/OVMF/OVMF_VARS_4M.fd

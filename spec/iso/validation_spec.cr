@@ -1,4 +1,4 @@
-require "./spec_helper"
+require "../spec_helper"
 
 describe AlpineVMImage::Config do
   it "rejects unsafe ISO filenames" do

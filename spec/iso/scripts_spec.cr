@@ -1,4 +1,4 @@
-require "./spec_helper"
+require "../spec_helper"
 
 describe AlpineVMImage::Build::ISO::Scripts do
   it "generates a Virt profile with the configured packages" do

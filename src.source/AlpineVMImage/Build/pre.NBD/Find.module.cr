@@ -3,9 +3,11 @@ private def find_free(log : IO) : String
     0.upto(15).find do |index|
       path = "/dev/nbd#{index}"
       next false unless File.exists?(path)
-      out = IO::Memory.new
-      status = Process.run("blockdev", ["--getsize64", path], output: out)
-      status.success? && out.to_s.strip == "0"
+      buffer = IO::Memory.new
+      status = Process.run(
+        "blockdev", ["--getsize64", path], output: buffer
+      )
+      status.success? && buffer.to_s.strip == "0"
     end
   }
   index = find.call

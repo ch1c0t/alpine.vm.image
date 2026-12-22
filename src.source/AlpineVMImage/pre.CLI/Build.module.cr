@@ -12,7 +12,7 @@ def build(path : String) : Nil
       if config.iso
         ISOBuilder.new(config, run_dir.path, log).run
       else
-        Build::Runner.new(config, run_dir.path, log).run
+        AlpineVMImage::Build::Runner.new(config, run_dir.path, log).run
       end
     end
     File.write(report, {"status" => "success"}.to_json)

@@ -8,16 +8,14 @@ private def build_script(install_tools : Bool) : String
     io << "export HOME=\"$BUILD_DIR/home\"\n"
     io << "export ABUILD_USERDIR=\"$HOME/.abuild\"\n"
     io << "export ABUILD_USERCONF=\"$ABUILD_USERDIR/abuild.conf\"\n"
-    io << "mkdir -p \"$ABUILD_USERDIR\"\n"
-    io << "chmod 700 \"$ABUILD_USERDIR\"\n"
+    io << "mkdir -p \"$ABUILD_USERDIR\" && chmod 700 \"$ABUILD_USERDIR\"\n"
     if install_tools
       io << "apk add --no-cache alpine-sdk alpine-conf git "
       io << "grub-efi mtools squashfs-tools syslinux xorriso\n"
     end
     io << "abuild-keygen -a -n\n"
     io << ". \"$ABUILD_USERCONF\"\n"
-    io << "chmod 600 \"$PACKAGER_PRIVKEY\"\n"
-    io << "export PACKAGER_PRIVKEY\n"
+    io << "chmod 600 \"$PACKAGER_PRIVKEY\"; export PACKAGER_PRIVKEY\n"
     io << "git clone --depth 1 --branch '#{iso.aports_branch}' "
     io << "'#{iso.aports_repository}' \"$BUILD_DIR/aports\"\n"
     io << "cp \"$BUILD_DIR/mkimg.alpinevmimage.sh\" "

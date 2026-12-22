@@ -1,0 +1,7 @@
+image:
+  path: alpine-bios-gpt.raw
+  format: raw
+  size: 2G
+  boot_mode: BIOS
+  partition: true
+state_dir: .ci-state

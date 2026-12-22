@@ -1,0 +1,6 @@
+image:
+  path: alpine-uefi.qcow2
+  format: qcow2
+  size: 2G
+  boot_mode: UEFI
+state_dir: .ci-state

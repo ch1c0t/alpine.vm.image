@@ -5,6 +5,7 @@ describe AlpineVMImage::Config do
     text = "image:\n  path: test.qcow2\n"
     config = AlpineVMImage::Config.from_yaml(text)
     config.image.path.should eq("test.qcow2")
+    config.image.partition.should be_false
     config.alpine.arch.should eq("x86_64")
   end
 
@@ -15,5 +16,11 @@ describe AlpineVMImage::Config do
     config = AlpineVMImage::Config.from_yaml(text)
     config.validate!
     config.alpine.packages.should eq(["qemu-guest-agent"])
+  end
+
+  it "loads the BIOS GPT option" do
+    text = "image:\n  partition: true\n"
+    config = AlpineVMImage::Config.from_yaml(text)
+    config.image.partition.should be_true
   end
 end

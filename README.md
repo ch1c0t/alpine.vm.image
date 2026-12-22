@@ -34,6 +34,7 @@ image:
   size: 2G
   rootfs: ext4
   boot_mode: BIOS
+  partition: false
   overwrite: false
 alpine:
   arch: x86_64
@@ -47,8 +48,10 @@ keys_dir: /etc/apk/keys
 state_dir: ~/.local/state/alpine.vm.image/runs
 ```
 
-UEFI images use GPT and an EFI system partition.
-BIOS images use a partitionless filesystem.
+BIOS images default to a partitionless filesystem. Set
+`image.partition: true` to use GPT with one BIOS-bootable partition.
+That layout installs Syslinux's GPT MBR boot code. UEFI images always
+use GPT with an EFI system partition and a root partition.
 
 Build runs preserve the YAML configuration and command log in
 a unique state directory. The build requires root privileges.

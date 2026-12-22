@@ -1,0 +1,7 @@
+image:
+  path: alpine-bios.qcow2
+  format: qcow2
+  size: 2G
+  boot_mode: BIOS
+  partition: false
+state_dir: .ci-state

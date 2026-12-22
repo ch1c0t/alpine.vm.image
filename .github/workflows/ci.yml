@@ -21,3 +21,94 @@ jobs:
       - run: bundle exec rake
       - run: crystal spec
       - run: bundle exec rspec
+
+  build-image:
+    name: Build ${{ matrix.name }}
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: BIOS without GPT
+            config: ci/bios.yml
+            image: alpine-bios.qcow2
+            format: qcow2
+            layout: none
+          - name: BIOS with GPT
+            config: ci/bios-gpt.yml
+            image: alpine-bios-gpt.raw
+            format: raw
+            layout: bios
+          - name: UEFI
+            config: ci/uefi.yml
+            image: alpine-uefi.qcow2
+            format: qcow2
+            layout: uefi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: "1.22"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - run: shards install
+      - run: bundle exec rake
+
+      - name: Install host image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-utils fdisk e2fsprogs dosfstools
+          sudo modprobe nbd max_part=16
+
+      - name: Set up Alpine APK and signing keys
+        id: alpine
+        uses: jirutka/setup-alpine@v1
+        with:
+          branch: v3.22
+
+      - name: Expose Alpine APK to the host builder
+        env:
+          ALPINE_ROOT: ${{ steps.alpine.outputs.root-path }}
+        run: |
+          sudo install -d /etc/apk
+          sudo rm -rf /etc/apk/keys
+          sudo ln -s "$ALPINE_ROOT/etc/apk/keys" /etc/apk/keys
+          sudo tee /usr/local/bin/apk >/dev/null <<EOF
+          #!/bin/sh
+          exec chroot "$ALPINE_ROOT" /sbin/apk "\$@"
+          EOF
+          sudo chmod 755 /usr/local/bin/apk
+          sudo apk --version
+
+      - name: Build image
+        run: sudo ./bin/alpine.vm.image "${{ matrix.config }}"
+
+      - name: Verify image format and layout
+        env:
+          IMAGE: ${{ matrix.image }}
+          FORMAT: ${{ matrix.format }}
+          LAYOUT: ${{ matrix.layout }}
+        run: |
+          qemu-img info "$IMAGE" | grep -q "file format: $FORMAT"
+          sudo qemu-nbd --connect=/dev/nbd15 --format="$FORMAT" "$IMAGE"
+          trap 'sudo qemu-nbd --disconnect /dev/nbd15 || true' EXIT
+          sudo udevadm settle
+
+          case "$LAYOUT" in
+            none)
+              sudo blkid -s TYPE -o value /dev/nbd15 | grep -qx ext4
+              ;;
+            bios)
+              sudo sfdisk --dump /dev/nbd15 | grep -q 'label: gpt'
+              sudo sfdisk --dump /dev/nbd15 | grep -q 'LegacyBIOSBootable'
+              sudo blkid -s TYPE -o value /dev/nbd15p1 | grep -qx ext4
+              ;;
+            uefi)
+              sudo sfdisk --dump /dev/nbd15 | grep -q 'label: gpt'
+              sudo blkid -s TYPE -o value /dev/nbd15p1 | grep -qx vfat
+              sudo blkid -s TYPE -o value /dev/nbd15p2 | grep -qx ext4
+              ;;
+          esac

@@ -4,6 +4,7 @@ image:
   size: 2G
   rootfs: ext4
   boot_mode: BIOS
+  partition: false
   overwrite: false
 alpine:
   arch: x86_64

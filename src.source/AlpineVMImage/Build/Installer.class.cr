@@ -7,6 +7,7 @@ def initialize(config : Config, mounts : Mounts, log : IO)
   @config = config
   @root = mounts.root
   @uuid = mounts.root_uuid
+  @device = mounts.device
   @log = log
   @virtual_mounted = [] of String
 end

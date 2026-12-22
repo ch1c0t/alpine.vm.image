@@ -2,10 +2,12 @@ include Initfs
 include BIOS
 include UEFI
 
-def initialize(config : Config, root : String, uuid : String, log : IO)
+def initialize(config : Config, root : String, uuid : String,
+               device : String, log : IO)
   @config = config
   @root = root
   @uuid = uuid
+  @device = device
   @log = log
 end
 

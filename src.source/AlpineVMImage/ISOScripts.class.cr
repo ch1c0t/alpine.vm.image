@@ -1,6 +1,9 @@
 include Packages
 include Profile
 include Overlay
+include OverlayHeader
+include OverlayWorld
+include OverlayServices
 include GuestAgent
 
 def initialize(@config : Config)

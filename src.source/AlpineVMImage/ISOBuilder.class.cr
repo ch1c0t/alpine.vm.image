@@ -1,4 +1,6 @@
 include Container
+include BuildScript
+include RepositoryArguments
 include Output
 
 def initialize(

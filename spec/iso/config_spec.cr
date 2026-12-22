@@ -8,5 +8,6 @@ describe AlpineVMImage::Config do
     config.validate!
     config.iso.not_nil!.tag.should eq("v3.25.1")
     config.iso.not_nil!.profile.should eq("virt")
+    config.iso.not_nil!.runtime.should eq("auto")
   end
 end

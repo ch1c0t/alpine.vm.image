@@ -5,6 +5,8 @@ def validate! : Nil
     filename.matches?(/\A[A-Za-z0-9_.-]+\.iso\z/)
   raise ArgumentError.new("only the virt profile is supported") unless
     profile == "virt"
+  raise ArgumentError.new("invalid ISO runtime") unless
+    runtime.matches?(/\A(auto|native|docker)\z/)
   raise ArgumentError.new("invalid Alpine release tag") unless
     tag.matches?(/\Av?[A-Za-z0-9._-]+\z/)
   raise ArgumentError.new("invalid aports branch") unless

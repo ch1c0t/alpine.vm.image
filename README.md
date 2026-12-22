@@ -62,6 +62,10 @@ The CI is split into reusable workflows for compilation and specs,
 shell/Node.js checks, image builds, and PR artifact publication.
 The three image builds run in parallel and use Alpine 3.25.
 
+For the job graph, validation steps, artifact retention, and PR
+publication conditions, see the
+[CI workflow documentation](docs/ci.md).
+
 Each successful image job uploads an artifact retained for seven days:
 
 | Scenario | Artifact | Image |

@@ -4,10 +4,12 @@ private def partition(device, config, log)
   table += "name=efi,type=U,size=128M,bootable\n"
   table += "name=system,type=L\n"
   Host::Command.run!("sfdisk", [device], log, table)
-  @boot_device = "#{device}p1"
-  @root_device = "#{device}p2"
+  boot = "#{device}p1"
+  root = "#{device}p2"
+  @boot_device = boot
+  @root_device = root
   sleep 1.seconds
-  unless File.exists?(@boot_device) && File.exists?(@root_device)
+  unless File.exists?(boot) && File.exists?(root)
     raise Exception.new("Partition nodes are missing")
   end
 end
